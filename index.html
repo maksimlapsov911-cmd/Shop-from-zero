@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Магазин с нуля</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f4f7;color:#20232a;overflow:hidden}
+#game{width:100vw;height:100vh;display:flex;flex-direction:column}
+.top{height:74px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;box-shadow:0 2px 12px #0001;z-index:3}
+.title{font-weight:800;font-size:20px}.money{font-weight:800;color:#168447;font-size:20px}
+.stats{font-size:12px;color:#777;margin-top:3px}
+.main{flex:1;display:flex;min-height:0}.shop{flex:1;position:relative;background:linear-gradient(#e9e3d7 0 70%,#d5c5ae 70%);overflow:hidden}
+.wall{position:absolute;inset:0 0 30%;background:repeating-linear-gradient(90deg,#efe9dc 0 80px,#e7dfd0 80px 82px)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:30%;background:repeating-linear-gradient(90deg,#c8b79e 0 90px,#bbaa92 90px 92px),repeating-linear-gradient(#c8b79e 0 45px,#bbaa92 45px 47px)}
+.shelf{position:absolute;width:130px;height:180px;background:#a66a3f;border:8px solid #74462d;border-radius:6px;bottom:24%;box-shadow:0 8px 15px #0002}
+.shelf:before{content:"";position:absolute;left:8px;right:8px;top:48px;height:8px;background:#74462d;box-shadow:0 50px #74462d,0 100px #74462d}
+.shelf1{left:8%}.shelf2{left:32%}.shelf3{left:56%}
+.product{position:absolute;font-size:30px;z-index:2}.p1{left:11%;bottom:42%}.p2{left:35%;bottom:42%}.p3{left:59%;bottom:42%}
+.cash{position:absolute;right:7%;bottom:24%;width:150px;height:105px;background:#d9e0e6;border:6px solid #8b969e;border-radius:10px;box-shadow:0 8px 15px #0002}.cash:before{content:"";position:absolute;left:30px;top:20px;width:90px;height:38px;background:#26343e;border-radius:5px}.cash:after{content:"₽";position:absolute;left:63px;top:22px;color:#6fe69b;font-size:24px}
+.customer{position:absolute;bottom:18%;font-size:45px;transition:transform .2s;z-index:4}.bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;padding:6px 9px;border-radius:10px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px #0002}
+.panel{width:300px;background:#fff;border-left:1px solid #ddd;padding:16px;overflow:auto}.panel h2{margin:0 0 12px}.card{border:1px solid #ddd;border-radius:12px;padding:12px;margin:9px 0;background:#fafafa}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}button{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#202b36;color:#fff;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.small{font-size:12px;color:#777;margin-top:4px}
+#toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);background:#202b36;color:#fff;padding:10px 15px;border-radius:10px;display:none;z-index:10}
+@media(max-width:700px){.panel{position:absolute;bottom:0;left:0;right:0;width:100%;height:42%;z-index:6;border-left:0;border-top:1px solid #ddd}.shop{height:58%}.main{position:relative}.top{height:62px;padding:8px 12px}.title{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="game">
+<header class="top"><div><div class="title">🏪 Магазин с нуля</div><div class="stats">День <span id="day">1</span> · Покупатели: <span id="served">0</span></div></div><div class="money">₽ <span id="money">100</span></div></header>
+<div class="main">
+<section class="shop" id="shop">
+<div class="wall"></div><div class="floor"></div>
+<div class="shelf shelf1"></div><div class="shelf shelf2"></div><div class="shelf shelf3"></div>
+<div class="product p1">🍞</div><div class="product p2">🥤</div><div class="product p3">🍎</div>
+<div class="cash"></div>
+</section>
+<aside class="panel"><h2>Развитие</h2>
+<div class="card"><div class="row"><div><b>Полка</b><div class="small">+1 товарный поток</div></div><button id="buyShelf">150 ₽</button></div></div>
+<div class="card"><div class="row"><div><b>Вторая касса</b><div class="small">+40% к скорости</div></div><button id="buyCash">300 ₽</button></div></div>
+<div class="card"><div class="row"><div><b>Реклама</b><div class="small">Больше покупателей</div></div><button id="buyAd">250 ₽</button></div></div>
+<div class="card"><b>Товары</b><div class="small">Хлеб, напитки и фрукты уже доступны. Новые отделы можно добавить позже.</div></div>
+</aside>
+</div></div><div id="toast"></div>
+<script>
+let money=100, served=0, day=1, shelves=1, cash=1, ad=0, running=true;
+const $=id=>document.getElementById(id);
+function update(){ $('money').textContent=Math.floor(money); $('served').textContent=served; $('day').textContent=day;
+ $('buyShelf').disabled=money<150; $('buyCash').disabled=money<300; $('buyAd').disabled=money<250; }
+function toast(t){let x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>x.style.display='none',1300)}
+function spawn(){
+ if(!running)return;
+ const c=document.createElement('div'); c.className='customer'; c.textContent=['🧑','👩','🧔','👨'][Math.floor(Math.random()*4)];
+ const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=['Хочу хлеб','Нужен напиток','Возьму яблоко'][Math.floor(Math.random()*3)];c.appendChild(bubble);
+ $('shop').appendChild(c); c.style.left='-60px';
+ requestAnimationFrame(()=>c.style.left=(18+Math.random()*55)+'%');
+ setTimeout(()=>{let gain=12+Math.floor(Math.random()*9)+shelves*3+ad*4; money+=gain;served++; toast('Покупка +'+gain+' ₽'); c.remove(); update()},1800+Math.random()*1000);
+}
+setInterval(spawn, 2200);
+setInterval(()=>{day++;toast('Новый день!');update()},30000);
+$('buyShelf').onclick=()=>{if(money>=150){money-=150;shelves++;toast('Новая полка установлена!');update()}};
+$('buyCash').onclick=()=>{if(money>=300){money-=300;cash++;toast('Вторая касса открыта!');update()}};
+$('buyAd').onclick=()=>{if(money>=250){money-=250;ad++;toast('Реклама запущена!');update()}};
+update(); setTimeout(spawn,700);
+</script>
+</body></html>
